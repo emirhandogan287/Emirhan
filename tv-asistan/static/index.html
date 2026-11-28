@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="/static/manifest.json">
+<title>Ev TV Asistanı</title>
+<style>
+  :root {
+    --bg: #0f1115; --kart: #1a1d24; --kenar: #2a2f3a; --yazi: #e8eaf0;
+    --soluk: #8b92a3; --vurgu: #4f8cff; --iyi: #3ecf8e; --kotu: #ff6b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--yazi);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+    max-width: 480px; margin-inline: auto;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  .rozet { font-size: 12px; color: var(--soluk); border: 1px solid var(--kenar); border-radius: 99px; padding: 3px 10px; }
+  .rozet.iyi { color: var(--iyi); border-color: var(--iyi); }
+  .kart { background: var(--kart); border: 1px solid var(--kenar); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .komut { display: flex; gap: 8px; }
+  input {
+    flex: 1; min-width: 0; background: var(--bg); color: var(--yazi); border: 1px solid var(--kenar);
+    border-radius: 12px; padding: 12px; font-size: 16px;
+  }
+  button {
+    background: #252a34; color: var(--yazi); border: 1px solid var(--kenar); border-radius: 12px;
+    padding: 12px; font-size: 15px; cursor: pointer; user-select: none;
+  }
+  button:active { transform: scale(.96); background: #2f3542; }
+  .mikrofon { background: var(--vurgu); border-color: var(--vurgu); width: 52px; font-size: 20px; }
+  .mikrofon.dinliyor { background: var(--kotu); border-color: var(--kotu); animation: nabiz 1s infinite; }
+  @keyframes nabiz { 50% { opacity: .6; } }
+  #yanit { min-height: 22px; margin-top: 10px; color: var(--soluk); font-size: 14px; }
+  #yanit.iyi { color: var(--iyi); } #yanit.kotu { color: var(--kotu); }
+  .ornekler { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ornekler button { font-size: 13px; padding: 6px 10px; border-radius: 99px; color: var(--soluk); }
+  .baslik { font-size: 13px; color: var(--soluk); margin: 0 0 10px; }
+  .izgara { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .izgara.dort { grid-template-columns: repeat(4, 1fr); }
+  .yon { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; }
+  .yon button { aspect-ratio: 1; font-size: 20px; }
+  .yon .tamam { background: var(--vurgu); border-color: var(--vurgu); font-size: 14px; border-radius: 50%; }
+  .guc { color: var(--kotu); }
+</style>
+</head>
+<body>
+<header>
+  <h1>📺 Ev TV Asistanı</h1>
+  <span id="durum" class="rozet">bağlanıyor…</span>
+</header>
+
+<section class="kart">
+  <form class="komut" id="form">
+    <input id="metin" placeholder="Ne yapayım? ör. sesi 20 yap" autocomplete="off" enterkeyhint="send">
+    <button type="button" class="mikrofon" id="mikrofon" title="Sesle komut">🎤</button>
+  </form>
+  <div id="yanit"></div>
+  <div class="ornekler" id="ornekler"></div>
+</section>
+
+<section class="kart">
+  <p class="baslik">Kumanda</p>
+  <div class="izgara dort" style="margin-bottom:12px">
+    <button class="guc" data-tus="guc">⏻</button>
+    <button data-tus="sessiz">🔇</button>
+    <button data-tus="ses_azalt">🔉</button>
+    <button data-tus="ses_artir">🔊</button>
+  </div>
+  <div class="yon">
+    <span></span><button data-tus="yukari">▲</button><span></span>
+    <button data-tus="sol">◀</button><button class="tamam" data-tus="tamam">Tamam</button><button data-tus="sag">▶</button>
+    <span></span><button data-tus="asagi">▼</button><span></span>
+  </div>
+  <div class="izgara dort" style="margin-top:12px">
+    <button data-tus="geri">↩︎</button>
+    <button data-tus="ana_ekran">⌂</button>
+    <button data-tus="onceki">⏮</button>
+    <button data-tus="oynat_duraklat">⏯</button>
+  </div>
+</section>
+
+<section class="kart">
+  <p class="baslik">Uygulamalar</p>
+  <div class="izgara" id="uygulamalar"></div>
+</section>
+
+<section class="kart">
+  <p class="baslik">PIN (sunucuda ASISTAN_PIN ayarlıysa)</p>
+  <input id="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+</section>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const ORNEKLER = ["TV'yi aç", "sesi 15 yap", "YouTube'da Tarkan aç", "Netflix'i aç", "duraklat", "TV'yi kapat"];
+const AD = { youtube: "YouTube", netflix: "Netflix", spotify: "Spotify", disney: "Disney+",
+             prime: "Prime Video", kodi: "Kodi", plex: "Plex", ayarlar: "Ayarlar", chrome: "Chrome" };
+
+function pinAl() { try { return localStorage.getItem("pin") || ""; } catch { return ""; } }
+function pinKaydet(v) { try { localStorage.setItem("pin", v); } catch {} }
+$("#pin").value = pinAl();
+$("#pin").addEventListener("input", (e) => pinKaydet(e.target.value));
+
+function yanitGoster(metin, tur = "") {
+  const el = $("#yanit"); el.textContent = metin; el.className = tur;
+}
+
+async function istek(yol, govde) {
+  const r = await fetch(yol, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Asistan-Pin": $("#pin").value },
+    body: JSON.stringify(govde),
+  });
+  const veri = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(veri.detail || `Hata ${r.status}`);
+  return veri;
+}
+
+async function komutGonder(metin) {
+  metin = metin.trim(); if (!metin) return;
+  yanitGoster("…");
+  try {
+    const v = await istek("/api/komut", { metin });
+    yanitGoster(v.yanit, v.basarili ? "iyi" : "kotu");
+  } catch (e) { yanitGoster(e.message, "kotu"); }
+}
+
+async function eylemGonder(eylem) {
+  if (navigator.vibrate) navigator.vibrate(15);
+  try { await istek("/api/eylem", { eylem }); }
+  catch (e) { yanitGoster(e.message, "kotu"); }
+}
+
+$("#form").addEventListener("submit", (e) => {
+  e.preventDefault(); komutGonder($("#metin").value); $("#metin").value = "";
+});
+
+for (const o of ORNEKLER) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = o;
+  b.onclick = () => komutGonder(o); $("#ornekler").append(b);
+}
+
+document.querySelectorAll("[data-tus]").forEach((b) =>
+  b.addEventListener("click", () => eylemGonder({ eylem: "tus", tus: b.dataset.tus })));
+
+// --- Sesle komut (Chrome / Android). HTTPS veya localhost gerektirir.
+const Tanima = window.SpeechRecognition || window.webkitSpeechRecognition;
+$("#mikrofon").addEventListener("click", () => {
+  if (!Tanima || !window.isSecureContext) {
+    yanitGoster("Tarayıcı mikrofonu burada açamıyor. Klavyenin 🎤 tuşuyla yazdırabilirsiniz (README'ye bakın).", "kotu");
+    $("#metin").focus(); return;
+  }
+  const t = new Tanima(); t.lang = "tr-TR"; t.interimResults = true;
+  const btn = $("#mikrofon"); btn.classList.add("dinliyor"); yanitGoster("Dinliyorum…");
+  let son = "";
+  t.onresult = (e) => { son = Array.from(e.results).map((r) => r[0].transcript).join(""); $("#metin").value = son; };
+  t.onerror = (e) => yanitGoster("Ses anlaşılamadı: " + e.error, "kotu");
+  t.onend = () => { btn.classList.remove("dinliyor"); if (son) { komutGonder(son); $("#metin").value = ""; } };
+  t.start();
+});
+
+fetch("/api/durum").then((r) => r.json()).then((d) => {
+  const el = $("#durum");
+  if (d.deneme_modu) { el.textContent = "deneme modu"; }
+  else { el.textContent = "TV: " + d.tv; el.classList.add("iyi"); }
+  if (d.yapay_zeka) el.textContent += " · AI";
+  for (const u of d.uygulamalar) {
+    const b = document.createElement("button"); b.textContent = AD[u] || u;
+    b.onclick = () => eylemGonder({ eylem: "uygulama_ac", uygulama: u });
+    $("#uygulamalar").append(b);
+  }
+}).catch(() => { $("#durum").textContent = "sunucu yok"; });
+</script>
+</body>
+</html>
