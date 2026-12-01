@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReplyKit — AI replies to your Google reviews</title>
+<meta name="description" content="ReplyKit writes on-brand replies to every Google review for local businesses. Approve in one tap or let it auto-publish.">
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --surface: #ffffff;
+    --text: #1d1d1f;
+    --muted: #5f6368;
+    --border: #e6e3dc;
+    --accent: #1a73e8;
+    --accent-ink: #ffffff;
+    --star: #f5a623;
+    --good: #1e8e3e;
+    --soft: #eef4fe;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111214; --surface: #1b1c1f; --text: #ececec; --muted: #a4a7ad;
+      --border: #2c2e33; --accent: #6ea8fe; --accent-ink: #0b1220; --soft: #172235;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111214; --surface: #1b1c1f; --text: #ececec; --muted: #a4a7ad;
+    --border: #2c2e33; --accent: #6ea8fe; --accent-ink: #0b1220; --soft: #172235;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; }
+  .logo { font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
+  .logo span { color: var(--accent); }
+  a.btn, button.btn {
+    display: inline-block; background: var(--accent); color: var(--accent-ink); border: 0;
+    padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 16px;
+    text-decoration: none; cursor: pointer;
+  }
+  a.ghost { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; padding: 40px 0 64px; }
+  h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 16px; }
+  .lead { font-size: 19px; color: var(--muted); margin: 0 0 28px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px; box-shadow: 0 8px 30px rgba(0,0,0,.06);
+  }
+  .review-head { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: #c58af9; color: #fff;
+    display: grid; place-items: center; font-weight: 700; }
+  .stars { color: var(--star); letter-spacing: 2px; }
+  .small { font-size: 13px; color: var(--muted); }
+  .reply { margin-top: 16px; background: var(--soft); border-radius: 12px; padding: 14px; }
+  .reply-label { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .chip { font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .chip.primary { background: var(--good); color: #fff; border-color: var(--good); }
+  section { padding: 56px 0; border-top: 1px solid var(--border); }
+  h2 { font-size: clamp(26px, 3.5vw, 36px); letter-spacing: -0.02em; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 32px; max-width: 640px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .step-n { width: 32px; height: 32px; border-radius: 50%; background: var(--soft); color: var(--accent);
+    display: grid; place-items: center; font-weight: 700; margin-bottom: 12px; }
+  h3 { margin: 0 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .stat b { display: block; font-size: 22px; margin-bottom: 4px; }
+  .price { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; }
+  .price small { font-size: 16px; color: var(--muted); font-weight: 400; }
+  .plan ul { padding-left: 18px; color: var(--muted); margin: 16px 0 0; }
+  .plan.featured { border: 2px solid var(--accent); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; background: var(--accent); color: var(--accent-ink);
+    padding: 2px 10px; border-radius: 999px; margin-bottom: 8px; }
+  form { display: grid; gap: 12px; max-width: 520px; }
+  label { font-size: 14px; font-weight: 600; }
+  input, select {
+    width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 16px; margin-top: 4px;
+  }
+  .ok { display: none; color: var(--good); font-weight: 600; }
+  details { border-bottom: 1px solid var(--border); padding: 16px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 8px 0 0; }
+  footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--border); }
+  @media (max-width: 800px) {
+    .hero, .grid3, .stats { grid-template-columns: 1fr; }
+    .hero { padding-top: 16px; }
+    header .ghost { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Reply<span>Kit</span></div>
+    <div><a class="ghost" href="#pricing">Pricing</a> &nbsp; <a class="btn" href="#waitlist">Get early access</a></div>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Every Google review answered. In your voice. Without lifting a finger.</h1>
+      <p class="lead">ReplyKit drafts a thoughtful, on-brand reply the moment a new review lands. Approve it with one tap, or let it publish automatically.</p>
+      <a class="btn" href="#waitlist">Join the waitlist — 50% off for life</a>
+      <p class="small">For restaurants, salons, dental clinics, contractors and any local business on Google.</p>
+    </div>
+
+    <div class="card" aria-label="Example review and AI reply">
+      <div class="review-head">
+        <div class="avatar">J</div>
+        <div><b>Jessica M.</b><div class="small"><span class="stars">★★★☆☆</span> · 2 hours ago</div></div>
+      </div>
+      <div>Food was great but we waited almost 40 minutes for our table even with a reservation. Server was very sweet though.</div>
+      <div class="reply">
+        <div class="reply-label">ReplyKit draft</div>
+        <div>Hi Jessica, thank you for the kind words about the food and about Maria! You're right, a 40-minute wait with a reservation isn't okay, and we're sorry. We've changed how we pace Friday seatings so it doesn't happen again. Next time, ask for me and dessert is on us. — Daniel, Owner</div>
+        <div class="actions"><span class="chip primary">✓ Publish</span><span class="chip">Edit</span><span class="chip">Regenerate</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Why it matters</h2>
+    <p class="sub">Reviews are often the first thing a new customer reads, and the replies show them how you treat people. Most owners know they should answer every one. Almost nobody has the time.</p>
+    <div class="stats">
+      <div class="card stat"><b>Unanswered reviews look like nobody's home</b><p>Shoppers read your replies, especially to the negative ones.</p></div>
+      <div class="card stat"><b>Replies are a signal to Google</b><p>Google recommends responding to reviews as part of managing your Business Profile.</p></div>
+      <div class="card stat"><b>Hours back every month</b><p>Stop writing "Thanks so much for visiting!" fifty times by hand.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Set it up in five minutes. No new app to learn.</p>
+    <div class="grid3">
+      <div class="card"><div class="step-n">1</div><h3>Connect Google</h3><p>Sign in with the Google account that manages your Business Profile.</p></div>
+      <div class="card"><div class="step-n">2</div><h3>Teach it your voice</h3><p>Pick a tone, add your name and a few facts. ReplyKit learns from your past replies.</p></div>
+      <div class="card"><div class="step-n">3</div><h3>Approve or autopilot</h3><p>Get each draft by email or text. Tap to publish, or let 4–5★ replies go out automatically.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <h2>Simple pricing</h2>
+    <p class="sub">Waitlist members get 50% off for life. Cancel anytime.</p>
+    <div class="grid3">
+      <div class="card plan"><h3>Starter</h3><div class="price">$19<small>/mo</small></div>
+        <ul><li>1 location</li><li>Unlimited AI drafts</li><li>One-tap approve by email</li></ul></div>
+      <div class="card plan featured"><span class="tag">Most popular</span><h3>Pro</h3><div class="price">$49<small>/mo</small></div>
+        <ul><li>Up to 3 locations</li><li>Autopilot for positive reviews</li><li>SMS approvals</li><li>Weekly review report</li></ul></div>
+      <div class="card plan"><h3>Agency</h3><div class="price">$149<small>/mo</small></div>
+        <ul><li>Up to 15 locations</li><li>Multiple brand voices</li><li>White-label reports for your clients</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="waitlist">
+  <div class="wrap">
+    <h2>Get early access</h2>
+    <p class="sub">We're onboarding a small group of businesses first. Join the list and lock in 50% off for life.</p>
+    <form id="wl" novalidate>
+      <label>Email<input type="email" name="email" required placeholder="you@yourbusiness.com"></label>
+      <label>Business name<input type="text" name="business" placeholder="Daniel's Bistro"></label>
+      <label>Business type
+        <select name="type">
+          <option>Restaurant / café</option><option>Salon / spa</option><option>Dental / medical</option>
+          <option>Home services / contractor</option><option>Retail</option><option>Agency (managing clients)</option><option>Other</option>
+        </select>
+      </label>
+      <label>How many Google reviews do you get per month?
+        <select name="volume"><option>Fewer than 10</option><option>10–50</option><option>50–200</option><option>200+</option></select>
+      </label>
+      <button class="btn" type="submit">Join the waitlist</button>
+      <p class="ok" id="ok">You're on the list! We'll be in touch soon.</p>
+      <p class="small" id="err" style="display:none">Something went wrong. Please try again.</p>
+    </form>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Questions</h2>
+    <details><summary>Will replies sound robotic?</summary><p>No. Each reply mentions what the customer actually wrote and follows the tone you choose. You can edit any draft before it's published.</p></details>
+    <details><summary>What about negative reviews?</summary><p>Negative reviews are never auto-published. You always approve them, and ReplyKit drafts a calm, specific reply that takes the conversation offline.</p></details>
+    <details><summary>Is my Google account safe?</summary><p>We use Google's official sign-in and only request access to manage reviews. You can revoke access anytime from your Google account.</p></details>
+    <details><summary>When does it launch?</summary><p>We're onboarding waitlist members in small batches, in the order they signed up.</p></details>
+  </div>
+</section>
+
+<div class="wrap"><footer>© 2026 ReplyKit · Not affiliated with Google.</footer></div>
+
+<script>
+  // Set this to your form endpoint (e.g. a Formspree or Tally URL). See README.md.
+  const FORM_ENDPOINT = "";
+
+  document.getElementById("wl").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const email = form.email.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { form.email.focus(); form.email.style.borderColor = "#d93025"; return; }
+    form.email.style.borderColor = "";
+    const data = Object.fromEntries(new FormData(form));
+    try {
+      if (FORM_ENDPOINT) {
+        const res = await fetch(FORM_ENDPOINT, {
+          method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(data)
+        });
+        if (!res.ok) throw new Error(res.status);
+      } else {
+        console.warn("FORM_ENDPOINT is empty; signup not sent:", data);
+      }
+      form.querySelector("button").disabled = true;
+      document.getElementById("ok").style.display = "block";
+      document.getElementById("err").style.display = "none";
+    } catch (err) {
+      document.getElementById("err").style.display = "block";
+    }
+  });
+</script>
+</body>
+</html>
