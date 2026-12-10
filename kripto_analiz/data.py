@@ -12,7 +12,7 @@ def normalize_symbol(sym: str) -> str:
     return sym if sym.endswith(("USDT", "TRY", "BTC", "FDUSD", "USDC")) else sym + "USDT"
 
 
-def fetch_klines(symbol: str, interval: str = "4h", limit: int = 500) -> pd.DataFrame:
+def fetch_klines(symbol: str, interval: str = "4h", limit: int = 1000) -> pd.DataFrame:
     if interval not in INTERVALS:
         raise ValueError(f"Geçersiz zaman dilimi: {interval}. Seçenekler: {sorted(INTERVALS)}")
     r = requests.get(BINANCE, params={"symbol": normalize_symbol(symbol), "interval": interval, "limit": limit}, timeout=15)

@@ -18,6 +18,20 @@ class Analiz:
     stop: float
     hedef: float
     nedenler: list = field(default_factory=list)
+    son_sinyal: object = None  # Sinyal veya None
+
+
+@dataclass
+class Sinyal:
+    sembol: str
+    tip: str          # "AL" veya "SAT"
+    zaman: pd.Timestamp
+    fiyat: float
+    puan: int
+    stop: float
+    hedef: float
+    kac_mum_once: int = 0
+    getiri: float = 0.0   # sinyalden bu yana yön doğrultusundaki % kazanç/kayıp
 
 
 def karar_metni(puan: float) -> str:
@@ -106,19 +120,57 @@ def puanla(row: pd.Series, prev: pd.Series):
     return p, n
 
 
+ESIK = 20  # puan bu seviyeyi geçince sinyal oluşur
+
+
+def sinyalleri_bul(sembol: str, df: pd.DataFrame, isinma: int = 200, esik: int = ESIK) -> list:
+    """Kapanmış mumlarda yön değişimlerini döndürür: puan >= esik olunca AL, <= -esik olunca SAT.
+    Aynı yönde art arda sinyal verilmez; AL'dan sonra bir sonraki sinyal mutlaka SAT'tır (ve tersi).
+    df indikatörleri içermelidir (add_all)."""
+    sinyaller, durum = [], None
+    son_fiyat = df["close"].iloc[-1]
+    for i in range(max(isinma, 1), len(df)):
+        row = df.iloc[i]
+        p, _ = puanla(row, df.iloc[i - 1])
+        tip = None
+        if p >= esik and durum != "AL":
+            tip = "AL"
+        elif p <= -esik and durum != "SAT":
+            tip = "SAT"
+        if tip:
+            c, a = row["close"], row["atr"]
+            yon = 1 if tip == "AL" else -1
+            sinyaller.append(Sinyal(
+                sembol=sembol, tip=tip, zaman=df.index[i], fiyat=c, puan=p,
+                stop=c - yon * 2 * a, hedef=c + yon * 3 * a,
+                kac_mum_once=len(df) - 1 - i,
+                getiri=yon * (son_fiyat / c - 1) * 100,
+            ))
+            durum = tip
+    return sinyaller
+
+
 def analiz_et(sembol: str, df: pd.DataFrame, bar_24s: int = 6) -> Analiz:
-    df = add_all(df)
+    """df'nin son satırı henüz kapanmamış (canlı) mum kabul edilir: fiyat oradan,
+    puan ve sinyaller ise sadece kapanmış mumlardan hesaplanır (sonradan değişmesinler diye)."""
+    canli = df["close"].iloc[-1]
+    df = add_all(df.iloc[:-1])
     row, prev = df.iloc[-1], df.iloc[-2]
     p, nedenler = puanla(row, prev)
     c, a = row["close"], row["atr"]
     long_ = p >= 0
+    sinyaller = sinyalleri_bul(sembol, df)
+    son = sinyaller[-1] if sinyaller else None
+    if son:
+        yon = 1 if son.tip == "AL" else -1
+        son.getiri = yon * (canli / son.fiyat - 1) * 100
     return Analiz(
-        sembol=sembol, fiyat=c, puan=p, karar=karar_metni(p),
-        degisim_24=(c / df["close"].iloc[-1 - bar_24s] - 1) * 100,
+        sembol=sembol, fiyat=canli, puan=p, karar=karar_metni(p),
+        degisim_24=(canli / df["close"].iloc[-bar_24s] - 1) * 100,
         rsi=row["rsi"], adx=row["adx"],
         stop=c - 2 * a if long_ else c + 2 * a,
         hedef=c + 3 * a if long_ else c - 3 * a,
-        nedenler=nedenler,
+        nedenler=nedenler, son_sinyal=son,
     )
 
 
